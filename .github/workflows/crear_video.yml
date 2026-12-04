@@ -23,7 +23,7 @@ jobs:
       - name: Generar vídeo
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           TEMA: ${{ github.event.inputs.tema }}
         run: python generar_video.py
       - name: Subir vídeo listo para descargar
