@@ -33,7 +33,7 @@ def generar_guion(tema):
           "busqueda_video": "query in english like bank money accounting",
           "narracion": "Texto exacto que leerá el locutor en español de España, directo, claro y con ejemplos reales."
         }}
-      ]
+model="gemini-3.5-flash-lite",      ]
     }}
     Divide el guion en 10 a 12 secciones detalladas con gancho inicial fuerte, desarrollo práctico y cierre llamativo.
     """
