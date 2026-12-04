@@ -1,3 +1,5 @@
+
+
 import os
 import json
 import asyncio
@@ -12,7 +14,7 @@ from moviepy.editor import (
 
 TEMA = os.environ.get("TEMA", "¿Cuánto dinero puedes tener en el banco sin que Hacienda te investigue?")
 GEMINI_KEY = os.environ["GEMINI_API_KEY"]
-PEXELS_KEY = os.environ["PEXELS_API_KEY"]
+PIXABAY_KEY = os.environ["PIXABAY_API_KEY"]
 
 client = genai.Client(api_key=GEMINI_KEY)
 
@@ -28,7 +30,7 @@ def generar_guion(tema):
       "secciones": [
         {{
           "texto_pantalla": "FRASES CORTAS CLAVE (MAX 6 PALABRAS)",
-          "busqueda_pexels": "query in english like bank money accounting",
+          "busqueda_video": "query in english like bank money accounting",
           "narracion": "Texto exacto que leerá el locutor en español de España, directo, claro y con ejemplos reales."
         }}
       ]
@@ -46,17 +48,17 @@ async def crear_audio(texto, ruta_mp3):
     comunicador = edge_tts.Communicate(texto, "es-ES-AlvaroNeural", rate="+5%")
     await comunicador.save(ruta_mp3)
 
-def descargar_clip_pexels(query, ruta_mp4):
-    headers = {"Authorization": PEXELS_KEY}
-    url = f"https://api.pexels.com/videos/search?query={query}&orientation=landscape&per_page=3"
-    r = requests.get(url, headers=headers).json()
-    for video in r.get("videos", []):
-        for vf in video.get("video_files", []):
-            if vf.get("width", 0) >= 1280 and vf.get("file_type") == "video/mp4":
-                data = requests.get(vf["link"]).content
-                with open(ruta_mp4, "wb") as f:
-                    f.write(data)
-                return True
+def descargar_clip_pixabay(query, ruta_mp4):
+    url = f"https://pixabay.com/api/videos/?key={PIXABAY_KEY}&q={requests.utils.quote(query)}&per_page=3"
+    r = requests.get(url).json()
+    for hit in r.get("hits", []):
+        videos = hit.get("videos", {})
+        video_info = videos.get("large") or videos.get("medium")
+        if video_info and video_info.get("url"):
+            data = requests.get(video_info["url"]).content
+            with open(ruta_mp4, "wb") as f:
+                f.write(data)
+            return True
     return False
 
 def crear_banner_texto(texto, ruta_png):
@@ -89,7 +91,7 @@ async def main():
         audio = AudioFileClip(mp3)
         duracion = audio.duration
 
-        ok = descargar_clip_pexels(sec["busqueda_pexels"], mp4)
+        ok = descargar_clip_pixabay(sec["busqueda_video"], mp4)
         if ok:
             clip = VideoFileClip(mp4).without_audio().resize((1920, 1080))
             if clip.duration < duracion:
@@ -99,4 +101,19 @@ async def main():
         else:
             clip = ColorClip(size=(1920, 1080), color=(15, 23, 42), duration=duracion)
 
-        crear_
+        crear_banner_texto(sec["texto_pantalla"], png)
+        banner = ImageClip(png).set_duration(duracion)
+
+        compuesto = CompositeVideoClip([clip, banner]).set_audio(audio)
+        clips_finales.append(compuesto)
+
+    video_total = concatenate_videoclips(clips_finales, method="compose")
+    video_total.write_videofile(
+        "salida/video_hacienda_al_grano.mp4",
+        fps=24,
+        codec="libx264",
+        audio_codec="aac"
+    )
+
+if __name__ == "__main__":
+    asyncio.run(main())
