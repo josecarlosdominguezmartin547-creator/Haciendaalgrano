@@ -1,0 +1,33 @@
+name: Generar Video Hacienda al Grano
+
+on:
+  workflow_dispatch:
+    inputs:
+      tema:
+        description: 'Tema del vídeo de Hacienda / Contabilidad'
+        required: true
+        default: '¿Cuánto dinero puedes tener en el banco sin que Hacienda te investigue?'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+      - name: Generar vídeo
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          TEMA: ${{ github.event.inputs.tema }}
+        run: python generar_video.py
+      - name: Subir vídeo listo para descargar
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-listo-youtube
+          path: salida/
